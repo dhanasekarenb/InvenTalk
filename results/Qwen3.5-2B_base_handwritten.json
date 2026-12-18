@@ -1,0 +1,12 @@
+{
+  "n": 30,
+  "exec_match": 0.1,
+  "exec_match_answerable": 0.11538461538461539,
+  "json_valid": 0.9,
+  "chart_type": 0.3333333333333333,
+  "sql_error_rate": 0.46153846153846156,
+  "abstain_correct": 0.0,
+  "per_intent": {
+    "handwritten": 0.1
+  }
+}
