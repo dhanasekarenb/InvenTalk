@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+# private working notes (not part of the release)
+research_notes/
+reports/
+CLAUDE.md
+# large or local-only artefacts
+exports/
+*.tgz
+*.safetensors
+data/train.csv
+data/test_phrasing.csv

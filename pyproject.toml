@@ -1,0 +1,23 @@
+[project]
+name = "inventory-analyst"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Dhanasekaren", email = "dhanasekaren2004@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "accelerate>=1.16.0",
+    "bitsandbytes>=0.51.0",
+    "peft>=0.22.0",
+    "psycopg[binary]>=3.3.10",
+    "torch>=2.16.0",
+    "transformers>=5.27.1",
+]
+
+[project.scripts]
+inventory-analyst = "inventory_analyst:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"

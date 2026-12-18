@@ -1,0 +1,4 @@
+# Test sets frozen before any training. Generated 2026-12-19T01:48:40+05:30
+9fdad40a538f2c7d6453f4e896ec6da6f7df664666642f29ec591a71de472775  data/test_phrasing.jsonl
+ac38000321c9fc2f166fc9b54e8c450389e73de0d265dd8a899c3cf7a7c62cdb  eval/handwritten.jsonl
+566e488af719bb6149e9bd818707a7eacb19b93a9a2eb2ee68b9eafa2ac831b0  data/train.jsonl
