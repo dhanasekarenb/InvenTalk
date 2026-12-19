@@ -15,6 +15,10 @@ Chart: {"type": "line", "x": "month", "y": "qty_out"}
    Note: Dec 2026 is still in progress, so its value is partial.
 ```
 
+**Weights:** [Hugging Face](https://huggingface.co/DhanasekarenBalasubramanian/InvenTalk-Qwen3.5-2B-LoRA) · [Kaggle Models](https://www.kaggle.com/models/dhanasekarenb/inventalk)
+
+<p><img src="docs/img/2_results.png" width="49%"> <img src="docs/img/1_demo.png" width="49%"></p>
+
 ## Why this problem
 
 Inventory dashboards show a fixed set of charts. Store and warehouse managers ask follow-up questions all day ("kaunse purchase orders late chal rahe hain?", "dead stock value by category") and wait for someone to write SQL. A general LLM can write SQL, but on our schema it:
