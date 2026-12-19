@@ -8,7 +8,9 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "accelerate>=1.16.0",
+    "adaption>=0.21.0",
     "bitsandbytes>=0.51.0",
+    "matplotlib>=3.11.2",
     "peft>=0.22.0",
     "psycopg[binary]>=3.3.10",
     "torch>=2.16.0",
