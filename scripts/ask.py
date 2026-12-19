@@ -8,8 +8,8 @@ The model writes one PostgreSQL SELECT and a chart spec. This script then
 If the model answers {"sql": null}, the question is outside the schema and nothing is run.
 
 Examples
-  uv run python scripts/ask.py --model Qwen/Qwen3.5-4B --adapter exports/adapter --4bit "Stock value by warehouse"
-  uv run python scripts/ask.py --model Qwen/Qwen3.5-4B --adapter exports/adapter --4bit   # interactive
+  uv run python scripts/ask.py --model Qwen/Qwen3.5-2B --adapter exports/adapter --4bit "Stock value by warehouse"
+  uv run python scripts/ask.py --model Qwen/Qwen3.5-2B --adapter exports/adapter --4bit   # interactive
   # no model, replay a JSON answer (useful for testing the SQL/chart/explain path)
   uv run python scripts/ask.py --answer '{"sql": "SELECT 1 AS x", "chart": {"type": "kpi", "y": "x"}}' "test"
 """
@@ -120,6 +120,8 @@ def explain(chart: dict | None, cols, rows) -> str:
         y = pick(cols, rows, (chart or {}).get("y"), True)
         y = 0 if y is None else y
         return f"{cols[y].replace('_', ' ').capitalize()}: {fmt(rows[0][y])}."
+    if kind == "table":  # a list, not an aggregate: don't sum ids or dates
+        return f"{len(rows)} row{'s' if len(rows) != 1 else ''} returned."
     x = pick(cols, rows, (chart or {}).get("x"), False)
     y = pick(cols, rows, (chart or {}).get("y"), True)
     if x is None or y is None or (chart or {}).get("series"):
@@ -259,7 +261,7 @@ def show(res: dict) -> None:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("questions", nargs="*")
-    ap.add_argument("--model", default="Qwen/Qwen3.5-4B")
+    ap.add_argument("--model", default="Qwen/Qwen3.5-2B")
     ap.add_argument("--adapter")
     ap.add_argument("--4bit", dest="four_bit", action="store_true")
     ap.add_argument("--answer", help="skip the model and use this JSON answer (testing)")

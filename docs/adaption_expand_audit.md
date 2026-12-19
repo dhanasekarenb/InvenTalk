@@ -13,3 +13,16 @@ Dataset `inventory-analyst-sql-chart`, adapted version `60a2348b-6287-43ce-b7de-
 | "Cannot answer" rows (`sql: null`) kept | 101 / 102 |
 
 Decision: train AutoScientist on the original, execution-verified 3,286 rows. The expansion was rejected because its rows target a schema that does not exist, and Adaption's own grade drops from A to C.
+
+## Clean run used for training
+
+Re-uploaded the same 3,286 verified rows (upload `22e17f72-5a78-4076-94d6-65eb2c9440b8`) and adapted with Prompt Deduplication only, no expansion (adapted version `52b2642e-8f41-46bd-bed0-2d73d964cd5b`, "inventory_db_text_to_sql").
+
+| Check | Result |
+|---|---|
+| Adaption quality score | **Grade A, 9/10**, gain +3.3% |
+| Rows | 3,286, 0 expanded |
+| `original_completion` column | Identical to our labels; every SQL executes |
+| `enhanced_completion` column | 1,386 answers wrapped in code fences; `sql: null` rows reduced from 102 to 64 |
+
+So AutoScientist was trained with `prompt = original_prompt`, `completion = original_completion` (run `5f4b1e04-5baa-422f-80d7-73aeac608ea3`). The enhanced column would have taught the model to fence its JSON and to stop refusing unanswerable questions.

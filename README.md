@@ -29,11 +29,11 @@ A small model fine-tuned on one schema family can run on a laptop GPU next to th
 
 All numbers are **execution accuracy**: the predicted SQL is run against the real database and its rows are compared with the rows of the gold SQL. Column names and order don't matter, extra columns are allowed, and numbers are rounded to 1 decimal. Both test sets were frozen and hashed **before any training** ([eval/FROZEN_TEST_SHA256.txt](eval/FROZEN_TEST_SHA256.txt)).
 
-| Model | Prompt | Held-out phrasings (500) | Hand-written (30) | SQL errors | Correctly says "can't answer" |
-|---|---|---|---|---|---|
-| Qwen3.5-2B (untuned) | plain | 13.4% | 10.0% | 42% | 0% |
-| Qwen3.5-2B (untuned) | + business rules + 3 examples | 18.8% | 13.3% | 30% | 0% |
-| **InvenTalk (Qwen3.5-2B + LoRA, AutoScientist)** | plain | _pending_ | _pending_ | | |
+| Model | Prompt | Held-out phrasings (500) | Hand-written (30) | SQL errors (500 / 30) | Valid JSON (500) | Right chart type (500) | Correct "can't answer" (500 / 30) |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-2B (untuned) | plain | 13.4% | 10.0% | 42% / 46% | 89.4% | 32.8% | 0 / 0 |
+| Qwen3.5-2B (untuned) | + business rules + 3 examples | 18.8% | 13.3% | 30% / 23% | 83.4% | 38.2% | 0 / 0 |
+| **InvenTalk (Qwen3.5-2B + LoRA, AutoScientist)** | plain | **63.0%** | **63.3%** | **12% / 8%** | **99.2%** | **89.4%** | 2 of 14 / 1 of 4 |
 
 - **Held-out phrasings**: the same 31 question types as training, but with phrasing templates that never appear in training.
 - **Hand-written**: 30 questions written by hand, not from any template, including Hinglish and 4 unanswerable ones.
@@ -86,7 +86,7 @@ Business rules baked into the labels:
 | **Adaptive Data: Expand + enhance** | Ran Expand (same task, 1,500 rows) with the House Special recipe | Grade dropped to **C, 6.7/10**. We audited all 4,786 rows ([docs/adaption_expand_audit.md](docs/adaption_expand_audit.md)): every expanded row used an invented schema (`products.price`, `purchase_orders.total_amount`, …) and 302 rewritten answers were wrapped in code fences. **Rejected.** |
 | **Adaptive Data: clean run** | Re-uploaded the verified rows, only Prompt Deduplication, no expansion | The dataset AutoScientist trained on |
 | **Visualize / Measure** | Insight charts on question themes, language mix (English vs Hinglish), time periods, SQL-vs-null share | Used to check coverage and balance |
-| **AutoScientist (Tiny)** | Instruction tuning, Qwen3.5-2B, LoRA, trained on the *original* completion column, 0 extra general-domain rows | The released adapter |
+| **AutoScientist (Tiny)** | Instruction tuning, Qwen3.5-2B, LoRA r16/α32, lr 2e-4, 2 epochs, on the *original* completion column, 0 extra general-domain rows (run `5f4b1e04`, 1× H100, ~23 min) | Win rate **97.6%** vs base (target 70%) after 1 of 3 iterations; validation loss 0.050 → 0.004. The released adapter |
 
 The lesson: for a task where every answer can be **executed and checked**, synthetic expansion has to pass the same execution check. Adaption's own score caught the drop (A → C), and our execution audit explained why.
 
@@ -99,7 +99,7 @@ uv sync
 uv run python db/seed.py                       # creates schema + synthetic data
 
 # 2. ask questions (downloads the base model + adapter)
-uv run python scripts/ask.py --model Qwen/Qwen3.5-2B --adapter <hf-adapter-repo-or-path> --4bit \
+uv run python scripts/ask.py --model Qwen/Qwen3.5-2B --adapter DhanasekarenBalasubramanian/InvenTalk-Qwen3.5-2B-LoRA --4bit \
   "Stock value by warehouse" "kaunse purchase orders late chal rahe hain?" "What is our profit?"
 ```
 
@@ -113,10 +113,11 @@ uv run python scripts/make_dataset.py                      # data/train.jsonl, d
 uv run python eval/handwritten.py                          # eval/handwritten.jsonl
 sha256sum -c <(grep -v '^#' eval/FROZEN_TEST_SHA256.txt | grep test)   # test sets unchanged
 bash scripts/run_baselines.sh Qwen/Qwen3.5-2B              # untuned baselines
-uv run python eval/predict.py --model Qwen/Qwen3.5-2B --adapter exports/adapter --4bit \
-  --test data/test_phrasing.jsonl --out preds/ft_test_phrasing.jsonl
-uv run python eval/score.py --test data/test_phrasing.jsonl --pred preds/ft_test_phrasing.jsonl
+uv run python scripts/fetch_adapter.py --tgz <adaption-download>.tgz   # or --experiment <id>; fixes key names
+bash scripts/run_finetuned.sh Qwen/Qwen3.5-2B exports/adapter   # fine-tuned predictions + scores in results/
 ```
+
+The AutoScientist export names LoRA modules `model.language_model.layers.*`, while `AutoModelForCausalLM` uses `model.layers.*`. PEFT skips keys it can't match, so an unfixed adapter silently behaves like the base model. `fetch_adapter.py` renames them, and the released adapter already has the fix.
 
 Hardware used: one laptop RTX 3050 (4 GB) for evaluation in 4-bit. Training ran on Adaption AutoScientist.
 
@@ -125,6 +126,8 @@ Hardware used: one laptop RTX 3050 (4 GB) for evaluation in 4-bit. Training ran 
 - Trained on **one schema**. A different schema needs new data, although the generator is schema-driven and quick to adapt.
 - The data is synthetic. Real data has messier names, and nulls and duplicates the generator doesn't produce.
 - Questions outside the 31 intents (multi-step "why" questions, forecasting) are weaker. The hand-written set measures this honestly.
+- **Refusing unanswerable questions is still weak**: 2 of 14 held-out and 1 of 4 hand-written, against 0 for the base model. Only 3% of the training rows are unanswerable; adding more is the next step.
+- Weakest intents on held-out phrasings: dead stock (0%), total PO spend for a financial year (0%), stock turnover (0%), "running out within N days" (15%) and days of cover (18%).
 - The safety check allows only single `SELECT`/`WITH` statements in a read-only transaction. Still, run it with a read-only database user.
 
 ## License
